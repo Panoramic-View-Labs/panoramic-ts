@@ -4,16 +4,39 @@
   "description": "Thin TypeScript / Node.js adapters for Panoramic View (panoramic.event.v1, OTel bridge, JSONL sink, boundary pairs)",
   "license": "MIT",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./semconv": "./src/semconv.ts",
-    "./event": "./src/event.ts",
-    "./jsonl": "./src/jsonl.ts",
-    "./otel": "./src/otel.ts",
-    "./propagation": "./src/propagation.ts",
-    "./pair": "./src/pair.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./semconv": {
+      "types": "./dist/semconv.d.ts",
+      "import": "./dist/semconv.js"
+    },
+    "./event": {
+      "types": "./dist/event.d.ts",
+      "import": "./dist/event.js"
+    },
+    "./jsonl": {
+      "types": "./dist/jsonl.d.ts",
+      "import": "./dist/jsonl.js"
+    },
+    "./otel": {
+      "types": "./dist/otel.d.ts",
+      "import": "./dist/otel.js"
+    },
+    "./propagation": {
+      "types": "./dist/propagation.d.ts",
+      "import": "./dist/propagation.js"
+    },
+    "./pair": {
+      "types": "./dist/pair.d.ts",
+      "import": "./dist/pair.js"
+    }
   },
-  "types": "./src/index.ts",
+  "files": ["dist", "README.md", "LICENSE"],
   "engines": {
     "node": ">=22.0.0"
   },
