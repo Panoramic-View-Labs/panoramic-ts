@@ -10,7 +10,7 @@ import {
   type CatalogV1,
 } from '../src/ui.ts';
 
-describe('@panoramic-view/core/ui projections', () => {
+describe('@panoramicviewlabs/core/ui projections', () => {
   it('parses mixed event/gate JSONL, isolates cohorts, and pairs boundaries', () => {
     const jsonl = [
       JSON.stringify({

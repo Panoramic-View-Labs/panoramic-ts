@@ -1,5 +1,5 @@
 {
-  "name": "@panoramic-view/core",
+  "name": "@panoramicviewlabs/core",
   "version": "0.1.0",
   "description": "Thin TypeScript / Node.js adapters for Panoramic View (panoramic.event.v1, OTel bridge, JSONL sink, boundary pairs)",
   "license": "MIT",

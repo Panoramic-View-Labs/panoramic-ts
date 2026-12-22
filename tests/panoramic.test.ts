@@ -20,7 +20,7 @@ import {
   type SpanLike,
 } from '../src/index.ts';
 
-describe('@panoramic-view/core', () => {
+describe('@panoramicviewlabs/core', () => {
   it('builds, validates, and filters metric labels without leaking identity keys', () => {
     const ev = buildEvent({
       journey_id: 'match-1',
