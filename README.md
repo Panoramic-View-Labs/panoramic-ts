@@ -1,10 +1,18 @@
 # panoramic-ts
 
-Thin TypeScript / Node.js adapters and portable 4D/waterfall viewer for **Panoramic View Labs**.
+Thin TypeScript / Node.js adapters (`@panoramic-view/core`) for **Panoramic View Labs**, extracted from Phalanx Duel's observability layer with zero mandatory runtime dependencies.
 
-## Planned Packages
+## Exports
 
-- `@panoramic-view/core` — Generated `panoramic.*` semantic constants, typed boundary-pair builders, and context propagation helpers.
-- `@panoramic-view/otel` — Thin bridge to `@opentelemetry/api` spans (enforcing high-cardinality metric prohibitions).
-- `@panoramic-view/jsonl` — Serialized async JSONL evidence writer (`ZDOTS_APP_LOG` / configurable file sink).
-- `@panoramic-view/ui` — Static, embeddable 4D Orbit & `Gates and Waits` waterfall viewer consuming `panoramic.event.v1` and `panoramic.catalog.v1`.
+- `@panoramic-view/core/semconv` — generated `panoramic.*` constants and `PANORAMIC_METRIC_SAFE_ATTRS` from [`Panoramic-View-Labs/spec`](https://github.com/Panoramic-View-Labs/spec).
+- `@panoramic-view/core/event` — `buildEvent()`, `validateEvent()`, `metricLabels()`, `createPairId()`.
+- `@panoramic-view/core/jsonl` — serialized async `JsonlSink`, `sinkFromEnv()` (`PANORAMIC_SINK` / `ZDOTS_APP_LOG`).
+- `@panoramic-view/core/otel` — duck-typed OTel `SpanLike` bridge (`extractOtelContext()`, `attachToSpan()`).
+- `@panoramic-view/core/propagation` — `PanoramicCarrier` HTTP headers & subprocess env helpers.
+- `@panoramic-view/core/pair` — `startBoundaryPair()` paired `ingress` / `egress` / `error` timer handle.
+
+## Verification
+
+```sh
+npm test
+```
