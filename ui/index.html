@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panoramic View — Portable Journey, Gates &amp; Catalog Viewer</title>
+    <style>
+      :root {
+        --bg: #16161d;
+        --panel: #1f1f28;
+        --ink: #dcd7ba;
+        --muted: #727169;
+        --accent: #7e9cd8;
+        --ok: #98bb6c;
+        --warn: #e6c384;
+        --err: #e46876;
+        --border: #363646;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 1.5rem;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+      }
+      header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+      h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+      .controls { display: flex; gap: 0.75rem; align-items: center; }
+      select, button, input[type="file"] {
+        background: var(--panel); color: var(--ink); border: 1px solid var(--border);
+        padding: 0.35rem 0.6rem; border-radius: 4px; font: inherit;
+      }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; }
+      section { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; }
+      h2 { margin: 0 0 0.75rem; font-size: 0.95rem; color: var(--warn); }
+      textarea {
+        width: 100%; min-height: 110px; background: var(--bg); color: var(--ink);
+        border: 1px solid var(--border); border-radius: 4px; padding: 0.5rem; font: inherit;
+      }
+      table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+      th, td { text-align: left; padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--border); }
+      th { color: var(--muted); font-weight: 600; }
+      .ok { color: var(--ok); }
+      .err { color: var(--err); }
+      .muted { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Panoramic View — Portable Evidence Viewer</h1>
+      <div class="controls">
+        <label>
+          Cohort:
+          <select id="cohortSelect">
+            <option value="operational">operational</option>
+            <option value="control">control</option>
+          </select>
+        </label>
+        <input id="jsonlFile" type="file" accept=".jsonl,.json,.txt" />
+        <button id="renderBtn" type="button">Render Stream</button>
+      </div>
+    </header>
+
+    <section style="margin-bottom: 1rem;">
+      <h2>Evidence Input (`panoramic.event.v1` / `panoramic.gate.v1` JSONL)</h2>
+      <textarea id="jsonlInput" placeholder="Paste panoramic.event.v1 or panoramic.gate.v1 JSONL lines here..."></textarea>
+      <p id="summaryLine" class="muted"></p>
+    </section>
+
+    <div class="grid">
+      <section>
+        <h2>Runs &amp; Boundary Seams</h2>
+        <div id="runsRoot" class="muted">No runs loaded.</div>
+      </section>
+      <section>
+        <h2>Gates &amp; Waits Waterfall</h2>
+        <div id="gatesRoot" class="muted">No gate stamps loaded.</div>
+      </section>
+    </div>
+
+    <script type="module">
+      import { parseJsonlStream, projectJourneys, projectGatesAndWaits } from '../dist/ui.js';
+
+      const jsonlInput = document.getElementById('jsonlInput');
+      const cohortSelect = document.getElementById('cohortSelect');
+      const jsonlFile = document.getElementById('jsonlFile');
+      const renderBtn = document.getElementById('renderBtn');
+      const summaryLine = document.getElementById('summaryLine');
+      const runsRoot = document.getElementById('runsRoot');
+      const gatesRoot = document.getElementById('gatesRoot');
+
+      function esc(v) {
+        return String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      }
+
+      function render() {
+        const parsed = parseJsonlStream(jsonlInput.value);
+        const cohort = cohortSelect.value;
+        const runs = projectJourneys(parsed.events, cohort);
+        const gates = projectGatesAndWaits(parsed.gates);
+        summaryLine.textContent = `events=${parsed.events.length} gates=${parsed.gates.length} skipped=${parsed.skippedLines} cohort=${cohort}`;
+
+        if (runs.length === 0) {
+          runsRoot.innerHTML = '<p class="muted">No runs in selected cohort.</p>';
+        } else {
+          runsRoot.innerHTML = runs.map((r) => `
+            <div style="margin-bottom:0.85rem;">
+              <div><strong>${esc(r.workflowId)}</strong> (${esc(r.flowId)}) · journey=<code>${esc(r.journeyId)}</code> · run=<code>${esc(r.runId)}</code></div>
+              <div class="muted">pairs: closed=${r.closedPairs.length} open=${r.openPairs.length} error=${r.errorPairs.length}</div>
+              <table>
+                <thead><tr><th>Checkpoint</th><th>Role</th><th>Outcome</th><th>Dur (ms)</th><th>Wait (ms)</th></tr></thead>
+                <tbody>
+                  ${r.steps.map((s) => `
+                    <tr>
+                      <td>${esc(s.checkpointId)}</td>
+                      <td>${esc(s.boundaryRole || '-')}</td>
+                      <td class="${s.outcome === 'failed' ? 'err' : 'ok'}">${esc(s.outcome)}</td>
+                      <td>${s.durationMs ?? '-'}</td>
+                      <td>${s.queueWaitMs ?? '-'}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>`).join('');
+        }
+
+        if (gates.length === 0) {
+          gatesRoot.innerHTML = '<p class="muted">No gate stamps in stream.</p>';
+        } else {
+          gatesRoot.innerHTML = `
+            <table>
+              <thead><tr><th>Work Item</th><th>Gate</th><th>Owner</th><th>Dur (ms)</th><th>Wait (ms)</th></tr></thead>
+              <tbody>
+                ${gates.map((g) => `
+                  <tr>
+                    <td>${esc(g.workItemId)}</td>
+                    <td>${esc(g.gateId)}</td>
+                    <td>${esc(g.ownerRole)}</td>
+                    <td>${g.durationMs}</td>
+                    <td>${g.waitMs}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+        }
+      }
+
+      jsonlFile.addEventListener('change', async () => {
+        const file = jsonlFile.files?.[0];
+        if (!file) return;
+        jsonlInput.value = await file.text();
+        render();
+      });
+      cohortSelect.addEventListener('change', render);
+      renderBtn.addEventListener('click', render);
+    </script>
+  </body>
+</html>

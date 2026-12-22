@@ -10,6 +10,7 @@ Thin TypeScript / Node.js adapters (`@panoramic-view/core`) for **Panoramic View
 - `@panoramic-view/core/otel` — duck-typed OTel `SpanLike` bridge (`extractOtelContext()`, `attachToSpan()`).
 - `@panoramic-view/core/propagation` — `PanoramicCarrier` HTTP headers & subprocess env helpers.
 - `@panoramic-view/core/pair` — `startBoundaryPair()` paired `ingress` / `egress` / `error` timer handle.
+- `@panoramic-view/core/ui` & `ui/index.html` — static portable viewer + projection helpers (`parseJsonlStream()`, `projectJourneys()`, `projectGatesAndWaits()`, `summarizeCatalog()`).
 
 ## Verification
 

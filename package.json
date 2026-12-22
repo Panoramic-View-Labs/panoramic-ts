@@ -34,9 +34,13 @@
     "./pair": {
       "types": "./dist/pair.d.ts",
       "import": "./dist/pair.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js"
     }
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "ui", "README.md", "LICENSE"],
   "engines": {
     "node": ">=22.0.0"
   },
