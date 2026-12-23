@@ -83,6 +83,7 @@ export interface PanoramicEventV1 {
   cohort: PanoramicCohort;
   fixture_key?: string | null;
   intent_id?: string | null;
+  narrative_ref?: string | null;
   actor_kind?: string | null;
   trigger?: string | null;
   checkpoint_id: string;

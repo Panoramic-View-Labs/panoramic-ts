@@ -1,5 +1,5 @@
-import { buildEvent, createPairId } from "./event.js";
-import { attachToSpan, extractOtelContext } from "./otel.js";
+import { buildEvent, createPairId } from './event.js';
+import { attachToSpan, extractOtelContext } from './otel.js';
 export function startBoundaryPair(opts) {
     const pairId = createPairId(opts.prefix);
     const startedAt = performance.now();

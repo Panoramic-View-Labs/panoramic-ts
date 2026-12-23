@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { validateEvent } from "./event.js";
+import { validateEvent } from './event.js';
 export function resolveSinkPath(env = process.env) {
     const explicit = env.PANORAMIC_SINK?.trim();
     if (explicit)

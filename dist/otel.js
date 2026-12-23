@@ -1,4 +1,4 @@
-import { PANORAMIC_ATTR } from "./semconv.js";
+import { PANORAMIC_ATTR } from './semconv.js';
 export function extractOtelContext(span) {
     const ctx = span?.spanContext();
     if (!ctx || !ctx.traceId || !ctx.spanId)

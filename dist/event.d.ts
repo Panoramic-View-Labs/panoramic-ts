@@ -1,5 +1,5 @@
 import { type PanoramicAttrKey, type PanoramicBoundaryRole, type PanoramicCohort, type PanoramicGateDisposition } from './semconv.ts';
-export declare const PANORAMIC_EVENT_SCHEMA_V1: "panoramic.event.v1";
+export declare const PANORAMIC_EVENT_SCHEMA_V1: 'panoramic.event.v1';
 export interface PanoramicService {
     name: string;
     namespace?: string | null;
@@ -50,6 +50,7 @@ export interface PanoramicEventV1 {
     cohort: PanoramicCohort;
     fixture_key?: string | null;
     intent_id?: string | null;
+    narrative_ref?: string | null;
     actor_kind?: string | null;
     trigger?: string | null;
     checkpoint_id: string;

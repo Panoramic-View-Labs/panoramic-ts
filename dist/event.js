@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PANORAMIC_ATTR, PANORAMIC_METRIC_SAFE_ATTRS, } from "./semconv.js";
+import { PANORAMIC_ATTR, PANORAMIC_METRIC_SAFE_ATTRS, } from './semconv.js';
 export const PANORAMIC_EVENT_SCHEMA_V1 = 'panoramic.event.v1';
 const VALID_COHORTS = new Set(['operational', 'control']);
 const VALID_ROLES = new Set([

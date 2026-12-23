@@ -15,20 +15,56 @@ export interface GateStampV1 {
   wait_ms?: number | null;
 }
 
+export interface NarrativeContract {
+  narrative_id?: string | null;
+  stated_purpose: string;
+  promise: string;
+  consequence_if_broken?: string | null;
+  acceptable_interrupts?: string[];
+  dialogue_prompt?: string | null;
+  owner_role?: string | null;
+  reviewed_at?: string | null;
+}
+
+export type NarrativeTension =
+  | 'aligned'
+  | 'broken_promise'
+  | 'unaccounted_delay'
+  | 'silent_drift'
+  | 'stale_narrative'
+  | 'unknown';
+
+export interface NarrativeTensionAssessment {
+  tension: NarrativeTension;
+  headline: string;
+  observedSummary: string;
+  dialoguePrompt: string;
+}
+
 export interface CatalogV1 {
   schema_version: number | string;
   registry_id: string;
   source_system_id: string;
   reviewed_source_revision: string;
   source_revision_state: string;
-  communities: Array<{ id: string; name: string; lifecycle: string }>;
-  domains: Array<{ id: string; community_id: string; name: string; domain_type: string; lifecycle: string }>;
+  description?: string;
+  narrative?: NarrativeContract | null;
+  communities: Array<{ id: string; name: string; description?: string; lifecycle: string }>;
+  domains: Array<{
+    id: string;
+    community_id: string;
+    name: string;
+    domain_type: string;
+    lifecycle: string;
+    narrative?: NarrativeContract | null;
+  }>;
   assets: Array<{
     id: string;
     type: string;
     name: string;
     domain_id: string;
     lifecycle: string;
+    narrative?: NarrativeContract | null;
     sources: Array<{ repo: string; path: string; start_line: number; end_line: number; url?: string }>;
   }>;
 }
@@ -229,5 +265,77 @@ export function summarizeCatalog(catalog: CatalogV1) {
     domainCount: catalog.domains.length,
     assetCount: catalog.assets.length,
     anchorCount: catalog.assets.reduce((sum, a) => sum + a.sources.length, 0),
+    narrativeCount:
+      (catalog.narrative ? 1 : 0) +
+      catalog.domains.filter((d) => Boolean(d.narrative)).length +
+      catalog.assets.filter((a) => Boolean(a.narrative)).length,
+  };
+}
+
+export function evaluateNarrativeTension(
+  narrative: NarrativeContract | null | undefined,
+  runs: ProjectedRun[],
+  waitAlertMs = 5000,
+): NarrativeTensionAssessment {
+  if (!narrative) {
+    return {
+      tension: 'unknown',
+      headline: 'No stated narrative contract linked',
+      observedSummary: `Observed ${runs.length} run(s), but no stated_purpose or promise contract is present to evaluate tension against.`,
+      dialoguePrompt: 'Ask the engineer: Why does this workflow exist, what must be true at egress, and what breaks if it drops quietly?',
+    };
+  }
+  if (runs.length === 0) {
+    return {
+      tension: 'unknown',
+      headline: 'NO DATA in active cohort to test stated promise',
+      observedSummary: `Stated promise "${narrative.promise}" has 0 observed runs in this cohort.`,
+      dialoguePrompt: narrative.dialogue_prompt || 'Verify whether traffic reached this process in another cohort or if telemetry is missing at ingress.',
+    };
+  }
+
+  let openCount = 0;
+  let closedCount = 0;
+  let errorCount = 0;
+  let maxWaitMs = 0;
+  for (const r of runs) {
+    openCount += r.openPairs.length;
+    closedCount += r.closedPairs.length;
+    errorCount += r.errorPairs.length;
+    for (const s of r.steps) {
+      if ((s.queueWaitMs ?? 0) > maxWaitMs) maxWaitMs = s.queueWaitMs ?? 0;
+    }
+  }
+
+  if (openCount > 0) {
+    return {
+      tension: 'broken_promise',
+      headline: `Broken Promise: ${openCount} open boundary pair(s) contradict stated guarantee`,
+      observedSummary: `${openCount} run seam(s) opened ingress and vanished before fulfilling "${narrative.promise}" (${closedCount} closed cleanly, ${errorCount} explicit error(s)).`,
+      dialoguePrompt: narrative.dialogue_prompt || 'Is code violating the stated durability guarantee under an edge condition, or has the workflow become asynchronously decoupled?',
+    };
+  }
+  if (errorCount > 0) {
+    const allowed = (narrative.acceptable_interrupts || []).join(', ');
+    return {
+      tension: 'broken_promise',
+      headline: `Explicit Interrupt / Error (${errorCount} pair(s)) against stated promise`,
+      observedSummary: `Observed ${errorCount} error/interrupt termination(s) across ${runs.length} run(s). Documented acceptable interrupts: ${allowed || 'none'}.`,
+      dialoguePrompt: narrative.dialogue_prompt || 'Confirm whether these explicit failures represent healthy fail-closed rejections or broken assumptions in downstream dependencies.',
+    };
+  }
+  if (maxWaitMs > waitAlertMs) {
+    return {
+      tension: 'unaccounted_delay',
+      headline: `Unaccounted Delay: queue wait reached ${Math.round(maxWaitMs)} ms`,
+      observedSummary: `All ${closedCount} boundary pair(s) closed 1:1, yet grey wait (${Math.round(maxWaitMs)} ms) exceeded ${waitAlertMs} ms threshold.`,
+      dialoguePrompt: narrative.dialogue_prompt || 'Does a human hold or downstream backoff explain this wait, or is hidden queuing eroding the stated promise?',
+    };
+  }
+  return {
+    tension: 'aligned',
+    headline: `Aligned: ${closedCount}/${closedCount} pair(s) fulfill stated promise`,
+    observedSummary: `Observed runtime telemetry across ${runs.length} run(s) closes 1:1 within wait budget (${Math.round(maxWaitMs)} ms max queue wait).`,
+    dialoguePrompt: 'No signal divergence detected. Re-check periodically so the stated narrative does not go stale as workflows evolve.',
   };
 }

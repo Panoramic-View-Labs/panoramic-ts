@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
+  evaluateNarrativeTension,
   parseJsonlStream,
   projectGatesAndWaits,
   projectJourneys,
@@ -104,5 +105,21 @@ describe('@panoramicviewlabs/core/ui projections', () => {
     const summary = summarizeCatalog(catalog);
     assert.equal(summary.sourceSystemId, 'media-pipeline');
     assert.equal(summary.anchorCount, 1);
+    assert.equal(summary.narrativeCount, 1);
+
+    const broken = evaluateNarrativeTension(catalog.assets[0].narrative, [
+      {
+        runId: 'r-open',
+        journeyId: 'j-1',
+        workflowId: 'media',
+        flowId: 'media.v1',
+        cohort: 'operational',
+        steps: [],
+        openPairs: ['pair-open'],
+        closedPairs: [],
+        errorPairs: [],
+      },
+    ]);
+    assert.equal(broken.tension, 'broken_promise');
   });
 });
