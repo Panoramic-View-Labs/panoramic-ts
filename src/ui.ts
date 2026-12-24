@@ -20,6 +20,8 @@ export interface NarrativeContract {
   stated_purpose: string;
   promise: string;
   consequence_if_broken?: string | null;
+  assumptions?: string[];
+  non_goals?: string[];
   acceptable_interrupts?: string[];
   dialogue_prompt?: string | null;
   owner_role?: string | null;
@@ -65,6 +67,8 @@ export interface CatalogV1 {
     domain_id: string;
     lifecycle: string;
     narrative?: NarrativeContract | null;
+    parent_asset_id?: string | null;
+    composes?: string[];
     sources: Array<{ repo: string; path: string; start_line: number; end_line: number; url?: string }>;
   }>;
 }
